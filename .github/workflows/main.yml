@@ -1,0 +1,44 @@
+name: Build Home Safety Android APKs
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
+
+      - name: Build Child App
+        working-directory: ChildApp
+        run: gradle assembleDebug --stacktrace
+
+      - name: Build Parent Mobile App
+        working-directory: ParentMobile
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload both APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Home-Safety-Android-APKs
+          path: |
+            ChildApp/app/build/outputs/apk/debug/*.apk
+            ParentMobile/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
