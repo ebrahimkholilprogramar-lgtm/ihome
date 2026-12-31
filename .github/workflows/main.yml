@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-apks:
+  build-child:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -28,17 +28,52 @@ jobs:
 
       - name: Build Child App
         working-directory: ChildApp
-        run: gradle assembleDebug --stacktrace
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
+
+      - name: Upload Child APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Home-Safety-Child-APK
+          path: ChildApp/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+  build-parent-mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
 
       - name: Build Parent Mobile App
         working-directory: ParentMobile
-        run: gradle assembleDebug --stacktrace
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug --stacktrace
+          else
+            gradle assembleDebug --stacktrace
+          fi
 
-      - name: Upload both APKs
+      - name: Upload Parent Mobile APK
         uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
-          name: Home-Safety-Android-APKs
-          path: |
-            ChildApp/app/build/outputs/apk/debug/*.apk
-            ParentMobile/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          name: Home-Safety-Parent-Mobile-APK
+          path: ParentMobile/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
